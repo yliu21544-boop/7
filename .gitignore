@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>互動賓果遊戲</title>
+    <style>
+        body { font-family: Arial, sans-serif; display: flex; flex-direction: column; align-items: center; background-color: #f0f2f5; }
+        h1 { color: #333; }
+        .bingo-board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .cell { width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; background: #e9ecef; border: 2px solid #dee2e6; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 1.2rem; transition: 0.3s; }
+        .cell:hover { background: #dee2e6; }
+        .cell.marked { background: #28a745; color: white; border-color: #1e7e34; }
+        .cell.free { background: #ffc107; color: #333; cursor: default; }
+        .status { margin-top: 20px; font-size: 1.5rem; font-weight: bold; color: #d9534f; }
+        button { margin-top: 20px; padding: 10px 20px; font-size: 1rem; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 5px; }
+    </style>
+</head>
+<body>
+
+    <h1>BINGO 賓果卡</h1>
+    
+    <div class="bingo-board" id="board">
+        </div>
+
+    <div class="status" id="status"></div>
+    <button onclick="window.location.reload()">重新生成卡片</button>
+
+    <script>
+        const boardElement = document.getElementById('board');
+        const statusElement = document.getElementById('status');
+        let cardData = [];
+
+        function createCard() {
+            const ranges = [[1,15], [16,30], [31,45], [46,60], [61,75]];
+            let columns = ranges.map(range => {
+                let nums = [];
+                while(nums.length < 5) {
+                    let r = Math.floor(Math.random() * (range[1] - range[0] + 1)) + range[0];
+                    if(!nums.includes(r)) nums.push(r);
+                }
+                return nums;
+            });
+
+            // 轉置為行
+            for (let r = 0; r < 5; r++) {
+                cardData[r] = [];
+                for (let c = 0; c < 5; c++) {
+                    if (r === 2 && c === 2) {
+                        cardData[r][c] = { val: "FREE", marked: true };
+                    } else {
+                        cardData[r][c] = { val: columns[c][r], marked: false };
+                    }
+                }
+            }
+            renderBoard();
+        }
+
+        function renderBoard() {
+            boardElement.innerHTML = '';
+            cardData.forEach((row, rIdx) => {
+                row.forEach((cell, cIdx) => {
+                    const div = document.createElement('div');
+                    div.className = 'cell' + (cell.marked ? ' marked' : '') + (cell.val === "FREE" ? ' free' : '');
+                    div.textContent = cell.val;
+                    div.onclick = () => toggleMark(rIdx, cIdx);
+                    boardElement.appendChild(div);
+                });
+            });
+        }
+
+        function toggleMark(r, c) {
+            if (cardData[r][c].val === "FREE") return;
+            cardData[r][c].marked = !cardData[r][c].marked;
+            renderBoard();
+            checkWin();
+        }
+
+        function checkWin() {
+            let win = false;
+            // 檢查橫與直
+            for (let i = 0; i < 5; i++) {
+                if (cardData[i].every(row => row.marked)) win = true;
+                if (cardData.every(row => row[i].marked)) win = true;
+            }
+            // 檢查對角線
+            if (cardData.every((row, i) => row[i].marked)) win = true;
+            if (cardData.every((row, i) => row[4-i].marked)) win = true;
+
+            if (win) statusElement.textContent = "BINGO! 你贏了！🎉";
+            else statusElement.textContent = "";
+        }
+
+        createCard();
+    </script>
+</body>
+</html>
